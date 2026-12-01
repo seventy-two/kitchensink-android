@@ -159,7 +159,9 @@ class Hub(private val context: Context, private val store: ConfigStore, private 
                 if (!dashboard.addEvent(e)) return
                 // History from before the app started has already been seen
                 // (or missed for good); events missed while offline are new.
-                if (m.history || e.quiet) return
+                // A change to an earlier event (a move back past its level, say)
+                // isn't news, even if Recent had dropped the event meanwhile.
+                if (m.history || e.quiet || e.updated > 0) return
                 _wakeUntil.value = System.currentTimeMillis() / 1000 + 2 * 60
                 val c = _config.value
                 if (!foreground && c.notify && e.priority >= c.minPriority) notifier.hold(e) { dashboard.titleOf(it) }

@@ -168,6 +168,8 @@ class ModelTest {
         assertFalse(e.over(e.expires - 1))
         assertTrue(e.over(e.expires))
         assertFalse(parseEvent("""{"id": 2}""").over(Long.MAX_VALUE))
+        assertEquals(0L, e.updated)
+        assertEquals(parseTime("2026-12-01T15:42:32Z"), parseEvent("""{"id": 3, "updated": "2026-12-01T15:42:32Z"}""").updated)
     }
 
     @Test

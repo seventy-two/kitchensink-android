@@ -189,6 +189,12 @@ data class Event(
     val expires: Long = 0,
     /** If set (Unix seconds), when the event stops being relevant: it's in Recent until then, then dropped. */
     val until: Long = 0,
+    /**
+     * If set (Unix seconds), when the server last changed this event, e.g. a
+     * price move's latest figures or its coming back into Recent. Changes never
+     * notify: only an event's first sending does.
+     */
+    val updated: Long = 0,
 ) {
     /** Whether it's past its [expires] or [until] at [now]. */
     fun over(now: Long) = (expires > 0 && expires <= now) || (until > 0 && until <= now)
@@ -344,6 +350,7 @@ fun parseEvent(e: JsonElement): Event {
         quiet = j.flag("quiet"),
         expires = parseTime(j.str("expires")),
         until = parseTime(j.str("until")),
+        updated = parseTime(j.str("updated")),
     )
 }
 
