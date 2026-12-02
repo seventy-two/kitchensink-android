@@ -13,8 +13,24 @@ android {
         applicationId = "io.github.seventytwo.kitchensink"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.6"
+        versionCode = 7
+        versionName = "0.7"
+    }
+
+    // Two apps from one source: the full dashboard, and one of nothing but
+    // the lights (its own package, so both install side by side).
+    flavorDimensions += "app"
+    productFlavors {
+        create("full") {
+            dimension = "app"
+            buildConfigField("boolean", "LIGHTS_ONLY", "false")
+        }
+        create("lights") {
+            dimension = "app"
+            applicationIdSuffix = ".lights"
+            versionNameSuffix = "-lights"
+            buildConfigField("boolean", "LIGHTS_ONLY", "true")
+        }
     }
 
     // A release key kept outside the repo, so each build installs over the
@@ -38,7 +54,10 @@ android {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
-    buildFeatures { compose = true }
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
     testOptions {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {

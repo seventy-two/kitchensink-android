@@ -17,7 +17,7 @@ class KitchensinkApp : Application(), SingletonImageLoader.Factory {
             .build()
     }
 
-    val hub: Hub by lazy { Hub(this, ConfigStore(this), http) }
+    val hub: Hub by lazy { Hub(this, ConfigStore(this), http, lightsOnly = BuildConfig.LIGHTS_ONLY) }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)

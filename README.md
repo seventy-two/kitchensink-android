@@ -149,16 +149,34 @@ adb shell am start -n io.github.seventytwo.kitchensink/.MainActivity --es url ht
 
 That only works before it's set up, so another app can't repoint it.
 
+## The lights app
+
+A second, smaller app from the same source (the `lights` flavor, package
+`io.github.seventytwo.kitchensink.lights`, called "lights" on the home
+screen): nothing but the server's lights monitor, full screen. Each room
+is a card, its own row (switching them all) above its numbered lights,
+with lights in no room together on a card between; an "Everything" row at
+the top switches, dims and colours every light at once (the monitor's
+`all`). The rows are the dashboard's own: tap to switch, drag the line
+for brightness, tap the swatch for presets and the colour wheel. Settings
+are just the server, token and theme. It has no background service,
+notifications or widgets, and lets go of the stream 15 seconds after it's
+left. It installs beside the dashboard and is set up the same way,
+including `--es url/token` on
+`io.github.seventytwo.kitchensink.lights/io.github.seventytwo.kitchensink.lights.LightsActivity`.
+
 ## Building
 
 Needs JDK 21 and the Android SDK (platform 37, build tools 37), with
 `sdk.dir` in `local.properties` or `ANDROID_HOME` set.
 
 ```sh
-./gradlew testDebugUnitTest assembleRelease
+./gradlew testFullDebugUnitTest testLightsDebugUnitTest assembleFullRelease assembleLightsRelease
 ```
 
-The release APK is in `app/build/outputs/apk/release/`. It's signed with
+The release APKs are in `app/build/outputs/apk/full/release/` (the
+dashboard) and `app/build/outputs/apk/lights/release/` (the lights app).
+Both are signed with
 the key named by the `ks.keystore`, `ks.storePassword`, `ks.keyAlias` and
 `ks.keyPassword` Gradle properties (put them in `~/.gradle/gradle.properties`,
 not here), or the debug key without them. Keep using the same key, or
@@ -171,7 +189,7 @@ and TV sizes, and both widgets at a few home screen sizes and themes; to
 look at them:
 
 ```sh
-./gradlew testDebugUnitTest -Proborazzi.test.record=true   # then see app/build/screenshots/
+./gradlew testFullDebugUnitTest testLightsDebugUnitTest -Proborazzi.test.record=true   # then see app/build/screenshots/
 ```
 
 ## Layout

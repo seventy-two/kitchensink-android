@@ -43,12 +43,20 @@ import okhttp3.RequestBody.Companion.toRequestBody
  * The app's state: settings, the stream and the dashboard built from it.
  * There's one for the process, shared by the activity, the background
  * service and the notifications. Everything here runs on the main thread.
+ *
+ * [lightsOnly] is the lights app's: no background service, notifications
+ * or widgets, and the stream lets go a little after the app's left.
  */
-class Hub(private val context: Context, private val store: ConfigStore, private val http: OkHttpClient) {
+class Hub(
+    private val context: Context,
+    private val store: ConfigStore,
+    private val http: OkHttpClient,
+    private val lightsOnly: Boolean = false,
+) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val inbox = Channel<Inbound>(Channel.UNLIMITED)
     private var dashboard = Dashboard()
-    private val notifier = Notifier(context)
+    private val notifier by lazy { Notifier(context) }
 
     val client = StreamClient(http, scope) { inbox.trySend(it) }
     val connState: StateFlow<ConnState> = client.state
@@ -109,7 +117,7 @@ class Hub(private val context: Context, private val store: ConfigStore, private 
             override fun onStart(owner: LifecycleOwner) {
                 foreground = true
                 stopLater?.cancel()
-                notifier.clearEvents()
+                if (!lightsOnly) notifier.clearEvents()
                 ensureRunning()
             }
 
@@ -119,7 +127,7 @@ class Hub(private val context: Context, private val store: ConfigStore, private 
                 // Without the background service, let go of the connection
                 // a little after leaving, so a quick switch away and back
                 // doesn't reconnect.
-                if (!_config.value.background) stopLater = scope.launch {
+                if (lightsOnly || !_config.value.background) stopLater = scope.launch {
                     delay(15_000)
                     client.stop()
                 }
@@ -131,6 +139,7 @@ class Hub(private val context: Context, private val store: ConfigStore, private 
     fun ensureRunning() {
         val c = _config.value
         ensureStream()
+        if (lightsOnly) return
         if (c.background && c.configured) LiveService.start(context) else LiveService.stop(context)
     }
 
@@ -154,6 +163,7 @@ class Hub(private val context: Context, private val store: ConfigStore, private 
             is Inbound.Ev -> {
                 val e = m.event
                 // A sign-in code's event rewritten without it: the code's expired.
+                if (lightsOnly) return
                 if (Notifier.isCode(e) && e.body.isEmpty()) notifier.cancelCode(e)
                 noteNews(noteEvent(_news.value, e))
                 if (!dashboard.addEvent(e)) return
@@ -193,6 +203,7 @@ class Hub(private val context: Context, private val store: ConfigStore, private 
      * something, it keeps showing what it had.
      */
     private fun refreshWidget() {
+        if (lightsOnly) return
         widgetLater?.cancel()
         widgetLater = scope.launch {
             delay(2_000)
@@ -209,6 +220,7 @@ class Hub(private val context: Context, private val store: ConfigStore, private 
      * put a bulb back while the switch is on its way.
      */
     private fun refreshLights() {
+        if (lightsOnly) return
         val c = _config.value
         if (c.configured && _snapshots.value.isEmpty()) return
         val data = lightsData(_snapshots.value, c, _ticked.value)
